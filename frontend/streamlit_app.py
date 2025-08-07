@@ -16,9 +16,16 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# API endpoint configuration
-DOCUMENT_PROCESSING_ENDPOINT = "http://localhost:8080/v1/services/documents/process-and-synthesize"
-SYSTEM_HEALTH_ENDPOINT = "http://localhost:8080/v1/services/system/health"
+# API endpoint configuration - Updated to match the new main.py endpoints
+DOCUMENT_PROCESSING_ENDPOINT = "http://localhost:8000/documents/parse_&_generate_srd_md"
+DOCUMENT_COMPREHENSIVE_ENDPOINT = "http://localhost:8000/documents/parse_&_generate_srds"
+DOCUMENT_ANALYSIS_ENDPOINT = "http://localhost:8000/documents/analyze"
+SYSTEM_HEALTH_ENDPOINT = "http://localhost:8000/system/health"
+TECHNICAL_SPECS_ENDPOINT = "http://localhost:8000/specifications/technical/generate"
+BACKEND_GENERATION_ENDPOINT = "http://localhost:8000/generation/backend/initiate"
+FRONTEND_GENERATION_ENDPOINT = "http://localhost:8000/generation/frontend/initiate"
+BACKEND_ARTIFACTS_ENDPOINT = "http://localhost:8000/artifacts/backend/download"
+WORKSPACE_EXPORT_ENDPOINT = "http://localhost:8000/artifacts/workspace/export"
 
 class DocumentProcessingInterface:
     """
@@ -117,7 +124,7 @@ class DocumentProcessingInterface:
                 status_text.text("🧠 AI-powered requirement analysis...")
                 progress_bar.progress(50)
                 
-                # Send document for processing
+                # Send document for processing using the new endpoint
                 files = {"uploaded_file": (document_file.name, document_file.getvalue())}
                 processing_response = requests.post(
                     DOCUMENT_PROCESSING_ENDPOINT, 
@@ -186,7 +193,7 @@ class DocumentProcessingInterface:
         
         col1, col2 = st.columns([3, 1])
         
-        with col1:
+            with col1:
             if frontend_content:
                 st.markdown(frontend_content)
             else:
@@ -198,19 +205,8 @@ class DocumentProcessingInterface:
                 st.download_button(
                     label="📄 Download as Markdown",
                     data=frontend_content,
-                    file_name="Frontend_Technical_Specification.md",
-                    mime="text/markdown",
-                    key="frontend_md_download"
-                )
-                
-                # Additional download format (JSON for API integration)
-                frontend_json = json.dumps({"specification": frontend_content}, indent=2)
-                st.download_button(
-                    label="📋 Download as JSON",
-                    data=frontend_json,
-                    file_name="Frontend_Specification.json",
-                    mime="application/json",
-                    key="frontend_json_download"
+                    file_name="frontend_specification.md",
+                    mime="text/markdown"
                 )
     
     @staticmethod
@@ -226,80 +222,98 @@ class DocumentProcessingInterface:
             else:
                 st.warning("No backend specification content available")
         
-        with col2:
+            with col2:
             st.markdown("#### 📥 Download Options")
             if backend_content:
                 st.download_button(
                     label="📄 Download as Markdown",
                     data=backend_content,
-                    file_name="Backend_Technical_Specification.md",
-                    mime="text/markdown",
-                    key="backend_md_download"
-                )
-                
-                # Additional download format (JSON for API integration)
-                backend_json = json.dumps({"specification": backend_content}, indent=2)
-                st.download_button(
-                    label="📋 Download as JSON",
-                    data=backend_json,
-                    file_name="Backend_Specification.json",
-                    mime="application/json",
-                    key="backend_json_download"
+                    file_name="backend_specification.md",
+                    mime="text/markdown"
                 )
     
     @staticmethod
     def _render_analysis_summary(specification_data: Dict[str, Any]):
-        """Render analysis summary and processing insights."""
-        st.markdown("### 📊 Document Analysis Summary")
+        """Render analysis summary and additional options."""
+        st.markdown("### 📊 Analysis Summary")
+        
+        # Display processing statistics
+        frontend_spec = specification_data.get("frontend_technical_specification", "")
+        backend_spec = specification_data.get("backend_technical_specification", "")
+        
+        col1, col2, col3 = st.columns(3)
+        
+        with col1:
+            st.metric("Frontend Spec Length", f"{len(frontend_spec)} characters")
+        
+        with col2:
+            st.metric("Backend Spec Length", f"{len(backend_spec)} characters")
+        
+        with col3:
+            total_length = len(frontend_spec) + len(backend_spec)
+            st.metric("Total Content", f"{total_length} characters")
+        
+        # Additional processing options
+        st.markdown("### 🔧 Additional Processing Options")
         
         col1, col2 = st.columns(2)
         
         with col1:
-            st.metric("Frontend Specification", f"{len(specification_data.get('frontend_technical_specification', ''))} characters")
-            st.metric("Backend Specification", f"{len(specification_data.get('backend_technical_specification', ''))} characters")
+            if st.button("🔄 Generate Comprehensive PDFs", help="Generate PDF documents with both specifications"):
+                DocumentProcessingInterface._generate_comprehensive_pdfs(specification_data)
         
         with col2:
-            metadata = specification_data.get("document_metadata", {})
-            st.metric("Source Document", metadata.get("source_filename", "Unknown"))
-            st.metric("Processing Status", metadata.get("processing_status", "Unknown"))
-        
-        # Display processing insights
-        st.markdown("#### 🔍 Processing Insights")
-        st.info("✅ Document successfully analyzed using advanced AI algorithms")
-        st.info("✅ Technical specifications generated with enterprise-grade quality")
-        st.info("✅ Both frontend and backend architectures comprehensively documented")
+            if st.button("⚙️ Initiate Backend Code Generation", help="Start backend code generation process"):
+                DocumentProcessingInterface._initiate_backend_generation(backend_spec)
+    
+    @staticmethod
+    def _generate_comprehensive_pdfs(specification_data: Dict[str, Any]):
+        """Generate comprehensive PDF documents."""
+        try:
+            with st.spinner("🔄 Generating comprehensive PDF documents..."):
+                # This would call the comprehensive analysis endpoint
+                st.info("📄 PDF generation feature would call the comprehensive analysis endpoint")
+                st.info("Endpoint: /documents/parse_&_generate_srds")
+        except Exception as e:
+            st.error(f"❌ PDF generation failed: {str(e)}")
+    
+    @staticmethod
+    def _initiate_backend_generation(backend_spec: str):
+        """Initiate backend code generation."""
+        try:
+            with st.spinner("🔄 Initiating backend code generation..."):
+                # Call the backend generation endpoint
+                response = requests.post(
+                    BACKEND_GENERATION_ENDPOINT,
+                    json={"technical_spec": backend_spec},
+                    timeout=30
+                )
+                
+                if response.status_code == 200:
+                    result = response.json()
+                    st.success(f"✅ {result.get('message', 'Backend generation initiated')}")
+        else:
+                    st.error(f"❌ Backend generation failed: {response.status_code}")
+        except Exception as e:
+            st.error(f"❌ Backend generation error: {str(e)}")
 
 def main():
-    """Main application entry point with enhanced user interface."""
-    # Initialize the document processing interface
-    interface = DocumentProcessingInterface()
-    
+    """Main application entry point."""
     # Render application header
-    interface.render_application_header()
+    DocumentProcessingInterface.render_application_header()
     
     # Render document upload section
-    uploaded_document = interface.render_document_upload_section()
+    uploaded_file = DocumentProcessingInterface.render_document_upload_section()
     
-    # Process document if uploaded
-    if uploaded_document is not None:
-        processing_result = interface.process_uploaded_document(uploaded_document)
+    # Process uploaded document if available
+    if uploaded_file is not None:
+        specification_data = DocumentProcessingInterface.process_uploaded_document(uploaded_file)
         
-        if processing_result:
+        if specification_data:
             # Render specification results
-            interface.render_specification_results(processing_result)
-    
-    # Add footer with additional information
-    st.markdown("---")
-    st.markdown("""
-    ### 🛠️ About This Application
-    
-    This advanced document processing platform leverages cutting-edge AI technology to transform
-    software requirements into comprehensive technical specifications. Built with modern
-    technologies and enterprise-grade architecture for professional development teams.
-    
-    **Features**: Multi-format document support, AI-powered analysis, technical specification generation,
-    enterprise-grade quality assurance, and comprehensive documentation output.
-    """)
+            DocumentProcessingInterface.render_specification_results(specification_data)
+        else:
+            st.warning("⚠️ No specification data generated. Please try again.")
 
 if __name__ == "__main__":
     main()
